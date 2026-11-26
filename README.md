@@ -11,7 +11,7 @@
 ## 技术栈
 
 - 前端：原生 HTML / CSS / JavaScript（无任何第三方库、框架、CDN）
-- 后端：Node.js + Express（RESTful + MVC，端口 8201，开放跨域，托管前端静态资源）
+- 后端：Node.js + Express（RESTful + MVC，端口 8518，开放跨域，托管前端静态资源）
 - 数据库：MySQL 8.0
 
 ## 目录结构
@@ -54,20 +54,20 @@
 node app.js
 ```
 
-3. 浏览器访问：http://localhost:8201/index.html
+3. 浏览器访问：http://localhost:8518/index.html
 
 > 数据库凭据保存在 `backend/.env` 中，变量为 `DB_USER`、`DB_PASSWORD`、`DB_HOST`、`DB_NAME`。
-> AI 密钥同样写在 `backend/.env`：`SILICONFLOW_API_KEY`（AI 聊天）、`QINIU_API_KEY`（在线客服）。
+> AI 密钥同样写在 `backend/.env`：`LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`（AI 聊天与 RAG），`QINIU_API_KEY`（在线客服）。
 
 ## 页面入口
 
-- 首页：http://localhost:8201/index.html
-- 数据库连接测试：http://localhost:8201/database.html
-- 科技新闻列表：http://localhost:8201/news.html
-- 图文列表：http://localhost:8201/gallery.html
-- AI 聊天：http://localhost:8201/chat.html
-- 在线客服：http://localhost:8201/service.html
-- 知识库问答：http://localhost:8201/kb.html
+- 首页：http://localhost:8518/index.html
+- 数据库连接测试：http://localhost:8518/database.html
+- 科技新闻列表：http://localhost:8518/news.html
+- 图文列表：http://localhost:8518/gallery.html
+- AI 聊天：http://localhost:8518/chat.html
+- 在线客服：http://localhost:8518/service.html
+- 知识库问答：http://localhost:8518/kb.html
 
 ## 接口列表
 
@@ -77,7 +77,8 @@ node app.js
 | /api/gallery | GET | 获取图文列表 |
 | /api/database/test | POST | 使用输入的账号密码测试数据库连接 |
 | /api/chat | POST | AI 聊天 / 在线客服，按 provider 转发到大模型 |
-| /api/kb/list 等 | GET / POST / DELETE | 知识库管理、文件上传解析与 RAG 问答 |
+| /api/kb/list 等 | GET / POST / DELETE | 知识库管理、文件上传解析、向量检索与 RAG 问答 |
+| /api/chat/session/list 等 | GET / POST / PATCH / DELETE | 会话创建、列表、重命名、删除与历史消息 |
 
 统一响应格式：`{ "code": 0, "msg": "提示信息", "data": {...} }`，`code=0` 表示成功。
 
@@ -88,5 +89,5 @@ node app.js
 - Pages 发布方式：`main` 分支的 `/docs` 目录（[docs/index.html](docs/index.html) 为自包含落地页，不依赖后端）
 - 自定义 Skill 目录：`.trae/skills/wangym-zhihu-clone/`（含 `SKILL.md` 与 `assets/wangym_database.sql`）
 
-> 本地开发仍通过 `http://localhost:8201` 访问完整功能；Pages 只发布静态落地页。
+> 本地开发仍通过 `http://localhost:8518` 访问完整功能；Pages 只发布静态落地页。
 

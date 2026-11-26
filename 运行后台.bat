@@ -4,7 +4,7 @@ title 知乎制作和模仿 - 后端服务
 cd /d "%~dp0backend"
 echo ==========================================
 echo   知乎制作和模仿 - 后端服务
-echo   访问地址: http://localhost:8201
+echo   访问地址: http://localhost:8518
 echo   请先确认 MySQL 服务已启动
 echo ==========================================
 echo.

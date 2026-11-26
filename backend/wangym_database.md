@@ -142,7 +142,7 @@ INSERT INTO wangym_kb_file (wangym_id, wangym_kb_id, wangym_file_name, wangym_fi
 INSERT INTO wangym_kb_chunk (wangym_kb_id, wangym_file_id, wangym_chunk_index, wangym_content) VALUES
 (1, 1, 0, '问：如何发布提问？答：登录后点击首页右上角的“提问”按钮，填写标题与正文，正文不少于 20 字，选择话题标签后提交，审核通过即可展示。'),
 (2, 2, 0, '问：申请退款需要多久？答：订单提交退款申请后 1 个工作日内审核，审核通过后原路退回，银行卡一般 1-3 个工作日到账，支付宝与微信通常当天到账。'),
-(3, 3, 0, '问：项目必须使用什么技术栈？答：前端使用原生 HTML、CSS、JavaScript，禁止第三方库与 CDN；后端使用 Node.js + Express，端口固定 8201，数据库使用 MySQL。'),
+(3, 3, 0, '问：项目必须使用什么技术栈？答：前端使用原生 HTML、CSS、JavaScript，禁止第三方库与 CDN；后端使用 Node.js + Express，端口固定 8518，数据库使用 MySQL。'),
 (4, 4, 0, '问：忘记密码怎么办？答：在登录页点击“忘记密码”，通过绑定手机号接收验证码后重置；连续 5 次密码错误会触发 15 分钟锁定。'),
 (5, 5, 0, '问：如何开具发票？答：在“我的订单”中选择已支付订单，点击“申请开票”，填写抬头与税号，电子发票会在 3 个工作日内发送到预留邮箱。'),
 (6, 6, 0, '问：图片上传有什么要求？答：支持 JPG、PNG 格式，单张不超过 5MB，禁止上传侵权、违规或含个人隐私的图片，违规内容会被删除并记录。'),
@@ -168,4 +168,76 @@ INSERT INTO wangym_kb_file (wangym_id, wangym_kb_id, wangym_file_name, wangym_fi
 SELECT COUNT(*) FROM wangym_kb;        -- 8
 SELECT COUNT(*) FROM wangym_kb_file;   -- 10
 SELECT COUNT(*) FROM wangym_kb_chunk;  -- 11
+```
+
+---
+
+## 2026-11-26 14:35 | 会话、消息表与切片向量字段
+
+```sql
+USE wangym_zhihu;
+
+CREATE TABLE IF NOT EXISTS wangym_session (
+  wangym_id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '会话ID',
+  wangym_title VARCHAR(100) NOT NULL DEFAULT '新会话' COMMENT '会话标题',
+  wangym_summary TEXT NULL COMMENT '早期消息压缩摘要',
+  wangym_created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  wangym_updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (wangym_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='聊天会话';
+
+CREATE TABLE IF NOT EXISTS wangym_message (
+  wangym_id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+  wangym_session_id INT UNSIGNED NOT NULL COMMENT '所属会话ID',
+  wangym_role VARCHAR(20) NOT NULL COMMENT '角色 system/user/assistant',
+  wangym_content TEXT NOT NULL COMMENT '消息内容',
+  wangym_created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (wangym_id),
+  KEY wangym_idx_session (wangym_session_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='聊天消息';
+
+ALTER TABLE wangym_kb_chunk ADD COLUMN wangym_vector MEDIUMTEXT NULL COMMENT '切片向量（JSON）' AFTER wangym_content;
+
+INSERT INTO wangym_session (wangym_id, wangym_title, wangym_summary) VALUES
+(1, '项目技术栈咨询', NULL),
+(2, 'RAG 知识库使用答疑', NULL),
+(3, '账号与密码问题', NULL),
+(4, '支付与发票咨询', NULL),
+(5, '内容发布规范咨询', NULL),
+(6, '接口报错排查', NULL),
+(7, '课程作业要求确认', NULL),
+(8, '智能客服使用体验', NULL);
+
+INSERT INTO wangym_message (wangym_session_id, wangym_role, wangym_content) VALUES
+(1, 'user', '这个项目必须使用什么技术栈？'),
+(1, 'assistant', '前端使用原生 HTML、CSS、JavaScript，禁止第三方库与 CDN；后端使用 Node.js + Express；数据库使用 MySQL。'),
+(2, 'user', '知识库支持上传哪些文件？'),
+(2, 'assistant', '支持 txt、md、docx、pptx、pdf，旧版 doc/ppt 为尽力解析，建议另存为 docx/pptx。'),
+(3, 'user', '密码输错多次会怎样？'),
+(3, 'assistant', '连续 5 次密码错误会锁定 15 分钟，可通过绑定手机号验证码重置。'),
+(4, 'user', '电子发票多久能开好？'),
+(4, 'assistant', '申请后 3 个工作日内发送到预留邮箱。'),
+(5, 'user', '图片上传大小限制是多少？'),
+(5, 'assistant', '单张不超过 5MB，仅支持 JPG 与 PNG。'),
+(6, 'user', '接口返回 500 应该怎么排查？'),
+(6, 'assistant', '先看浏览器控制台的请求与响应体，再查看后端终端日志与 .env 配置。'),
+(8, 'user', '智能客服响应速度怎么样？'),
+(8, 'assistant', '智能客服 7×24 小时在线，普通问题秒级响应，复杂问题建议转人工。');
+```
+
+### 历史切片补向量（2026-11-26 15:10）
+
+`wangym_kb_chunk.wangym_vector` 存放 256 维归一化向量（JSON 数组），由后端 `utils/wangym_vector.js` 生成：
+
+```sql
+-- 新上传文件由接口自动写入向量；历史 11 条切片已用脚本回填
+UPDATE wangym_kb_chunk SET wangym_vector = ? WHERE wangym_id = ?;
+```
+
+### 验证结果
+
+```sql
+SELECT COUNT(*) FROM wangym_session;  -- 8（含演示会话「项目演示对话」）
+SELECT COUNT(*) FROM wangym_message;  -- 20
+SELECT COUNT(*) FROM wangym_kb_chunk WHERE wangym_vector IS NULL; -- 0
 ```

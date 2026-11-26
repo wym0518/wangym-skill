@@ -36,8 +36,8 @@
 
     <div class="wangym_api_bar">
       <strong>后端接口：</strong>
-      <a href="http://localhost:8201/api/kb/list" target="_blank" rel="noopener"><code>/api/kb/list</code></a>
-      <span>|</span><a href="http://localhost:8201/api/kb/ask" target="_blank" rel="noopener"><code>/api/kb/ask</code></a>
+      <a href="http://localhost:8518/api/kb/list" target="_blank" rel="noopener"><code>/api/kb/list</code></a>
+      <span>|</span><a href="http://localhost:8518/api/kb/ask" target="_blank" rel="noopener"><code>/api/kb/ask</code></a>
       <span>|</span><span>POST /api/kb/:id/upload</span>
     </div>
 
@@ -60,6 +60,7 @@
             <input id="wangym_kb_file" type="file" multiple accept=".txt,.md,.doc,.docx,.ppt,.pptx,.pdf,.csv,.json" />
           </label>
           <p class="wangym_kb_tip">单个文件不超过 8MB；旧版 .doc/.ppt 为尽力解析，建议另存为 docx/pptx。</p>
+          <p class="wangym_kb_upload_status" id="wangym_kb_upload_status"></p>
         </div>
 
         <div class="wangym_kb_files" id="wangym_kb_files"></div>

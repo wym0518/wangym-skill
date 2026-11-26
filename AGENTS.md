@@ -18,7 +18,7 @@
 
 - 技术栈：Node.js + Express，RESTful + MVC 风格
 - 所有接口以 `/api/` 为前缀
-- 端口固定为 `8201`
+- 端口固定为 `8518`
 - 使用 `express.static` 托管 frontend/ 目录
 - 后端支持所有跨域访问（CORS 全开放）
 

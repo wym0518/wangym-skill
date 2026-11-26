@@ -2,43 +2,14 @@
 // 知识库控制器：知识库管理、文件上传解析、基于知识库的 RAG 问答
 const wangymKbModel = require('../models/wangym_kbModel');
 const { wangymParseBuffer, wangymSplitChunks } = require('../utils/wangym_kbParser');
+const { wangymVectorize, wangymCosine } = require('../utils/wangym_vector');
 
 const WANGYM_MAX_FILE_SIZE = 8 * 1024 * 1024;
-const WANGYM_MODEL = 'deepseek-ai/DeepSeek-V4-Flash';
+const WANGYM_MODEL = process.env.LLM_MODEL || 'deepseek-ai/DeepSeek-V4-Flash';
+const WANGYM_BASE_URL = (process.env.LLM_BASE_URL || 'https://api.siliconflow.cn/v1').replace(/\/+$/, '');
 
 function wangymFail(wangymRes, wangymMsg, wangymCode = 1) {
   return wangymRes.json({ code: wangymCode, msg: wangymMsg, data: null });
-}
-
-// 中文按二元组、英文按单词切分，用于关键词检索
-function wangymTokenize(wangymText) {
-  const wangymClean = String(wangymText || '').toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]+/g, ' ');
-  const wangymTokens = new Set();
-  for (const wangymWord of wangymClean.split(' ')) {
-    if (!wangymWord) continue;
-    if (/^[a-z0-9]+$/.test(wangymWord)) {
-      if (wangymWord.length > 1) wangymTokens.add(wangymWord);
-      continue;
-    }
-    for (let wangymIndex = 0; wangymIndex < wangymWord.length - 1; wangymIndex++) {
-      wangymTokens.add(wangymWord.slice(wangymIndex, wangymIndex + 2));
-    }
-  }
-  return [...wangymTokens];
-}
-
-function wangymScoreChunk(wangymQuestion, wangymTokens, wangymChunk) {
-  const wangymContent = String(wangymChunk.wangym_content || '').toLowerCase();
-  let wangymScore = 0;
-  for (const wangymToken of wangymTokens) {
-    if (wangymContent.includes(wangymToken)) {
-      wangymScore += wangymToken.length > 1 ? 2 : 1;
-    }
-  }
-  if (wangymQuestion && wangymContent.includes(wangymQuestion.toLowerCase())) {
-    wangymScore += 6;
-  }
-  return wangymScore;
 }
 
 // 列出知识库
@@ -147,7 +118,12 @@ async function wangymUploadKbFile(wangymReq, wangymRes) {
       wangymBuffer.length,
       wangymChunks.length
     );
-    await wangymKbModel.wangymInsertChunks(wangymKbId, wangymFileId, wangymChunks);
+    const wangymChunkData = wangymChunks.map((wangymContent, wangymIndex) => ({
+      wangym_content: wangymContent,
+      wangym_vector: JSON.stringify(wangymVectorize(wangymContent)),
+      wangym_index: wangymIndex
+    }));
+    await wangymKbModel.wangymInsertChunks(wangymKbId, wangymFileId, wangymChunkData);
 
     console.log('[wangym_kb] 文件入库完成：', {
       wangymFileId,
@@ -209,15 +185,23 @@ async function wangymAskKb(wangymReq, wangymRes) {
       return wangymFail(wangymRes, '该知识库还没有文件，请先上传');
     }
 
-    const wangymTokens = wangymTokenize(wangymQuestion);
+    const wangymQuestionVector = wangymVectorize(wangymQuestion);
     const wangymRanked = wangymChunks
-      .map((wangymChunk) => ({
-        ...wangymChunk,
-        wangym_score: wangymScoreChunk(wangymQuestion, wangymTokens, wangymChunk)
-      }))
+      .map((wangymChunk) => {
+        let wangymChunkVector = null;
+        try {
+          wangymChunkVector = wangymChunk.wangym_vector ? JSON.parse(wangymChunk.wangym_vector) : null;
+        } catch (wangymParseErr) {
+          wangymChunkVector = null;
+        }
+        if (!wangymChunkVector) {
+          wangymChunkVector = wangymVectorize(wangymChunk.wangym_content);
+        }
+        return { ...wangymChunk, wangym_score: Number(wangymCosine(wangymQuestionVector, wangymChunkVector).toFixed(4)) };
+      })
       .sort((wangymA, wangymB) => wangymB.wangym_score - wangymA.wangym_score);
 
-    const wangymTop = wangymRanked.filter((wangymItem) => wangymItem.wangym_score > 0).slice(0, 3);
+    const wangymTop = wangymRanked.filter((wangymItem) => wangymItem.wangym_score > 0.01).slice(0, 3);
     console.log('[wangym_kb] 检索到切片：', wangymTop.map((wangymItem) => ({
       wangymFile: wangymItem.wangym_file_name,
       wangymScore: wangymItem.wangym_score
@@ -249,11 +233,11 @@ async function wangymAskKb(wangymReq, wangymRes) {
     const wangymPayload = { model: WANGYM_MODEL, messages: wangymMessages, temperature: 0.3, max_tokens: 1024, stream: false };
     console.log('[wangym_kb] 发送给大模型的数据：', JSON.stringify(wangymPayload, null, 2));
 
-    const wangymResponse = await fetch('https://api.siliconflow.cn/v1/chat/completions', {
+    const wangymResponse = await fetch(WANGYM_BASE_URL + '/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + process.env.SILICONFLOW_API_KEY
+        Authorization: 'Bearer ' + process.env.LLM_API_KEY
       },
       body: JSON.stringify(wangymPayload)
     });

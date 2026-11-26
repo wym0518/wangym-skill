@@ -4,7 +4,7 @@
 
 统一响应格式：`{ "code": 0, "msg": "提示信息", "data": {...} }`，`code=0` 表示成功，非 0 表示失败。
 
-服务地址：`http://localhost:8201`，所有接口以 `/api/` 为前缀，所有跨域请求均放行。
+服务地址：`http://localhost:8518`，所有接口以 `/api/` 为前缀，所有跨域请求均放行。
 
 ---
 
@@ -12,7 +12,7 @@
 
 - **接口路径**：`/api/news`
 - **HTTP 方法**：GET
-- **请求参数**：无（示例：`GET http://localhost:8201/api/news`）
+- **请求参数**：无（示例：`GET http://localhost:8518/api/news`）
 - **响应格式**：
 
 ```json
@@ -42,7 +42,7 @@
 
 - **接口路径**：`/api/gallery`
 - **HTTP 方法**：GET
-- **请求参数**：无（示例：`GET http://localhost:8201/api/gallery`）
+- **请求参数**：无（示例：`GET http://localhost:8518/api/gallery`）
 - **响应格式**：
 
 ```json
@@ -270,7 +270,7 @@
   "code": 0,
   "msg": "问答成功",
   "data": {
-    "wangym_answer": "项目必须使用前端原生 HTML、CSS、JavaScript（禁止第三方库与 CDN），后端使用 Node.js + Express，端口固定 8201，数据库使用 MySQL。\n\n参考：资料1",
+    "wangym_answer": "项目必须使用前端原生 HTML、CSS、JavaScript（禁止第三方库与 CDN），后端使用 Node.js + Express，端口固定 8518，数据库使用 MySQL。\n\n参考：资料1",
     "wangym_model": "deepseek-ai/DeepSeek-V4-Flash",
     "wangym_usage": { "prompt_tokens": 315, "completion_tokens": 90, "total_tokens": 405 },
     "wangym_sources": [
@@ -286,3 +286,80 @@
 ```
 
 - **修改时间**：2026-11-23 16:25
+
+---
+
+## 2026-11-26 14:40 | 会话管理接口与聊天接口升级
+
+### GET /api/chat/session/list
+- **响应示例**：
+
+```json
+{
+  "code": 0,
+  "msg": "查询成功",
+  "data": {
+    "wangym_list": [
+      {
+        "wangym_id": 1,
+        "wangym_title": "项目演示对话",
+        "wangym_summary": null,
+        "wangym_message_count": 6
+      }
+    ]
+  }
+}
+```
+
+### POST /api/chat/session/create
+- **请求参数**：`{ "wangym_title": "新会话" }`
+- **响应示例**：`{ "code": 0, "msg": "创建成功", "data": { "wangym_id": 10, "wangym_title": "新会话" } }`
+
+### PATCH /api/chat/session/:id
+- **请求参数**：`{ "wangym_title": "重命名后的标题" }`
+- **响应示例**：`{ "code": 0, "msg": "重命名成功", "data": { "wangym_id": 10, "wangym_title": "重命名后的标题" } }`
+
+### DELETE /api/chat/session/:id
+- **响应示例**：`{ "code": 0, "msg": "删除成功", "data": { "wangym_id": 10 } }`
+
+### GET /api/chat/session/:id/messages
+- **响应示例**：
+
+```json
+{
+  "code": 0,
+  "msg": "查询成功",
+  "data": {
+    "wangym_session": { "wangym_id": 10, "wangym_title": "项目演示对话", "wangym_summary": "" },
+    "wangym_list": [
+      { "wangym_id": 15, "wangym_role": "user", "wangym_content": "我叫王一鸣，请记住我的名字。" }
+    ]
+  }
+}
+```
+
+### POST /api/chat（支持会话模式，新增别名 /api/ai/chat）
+- **请求参数（会话模式）**：
+
+```json
+{ "provider": "siliconflow", "sessionId": 10, "message": "我叫什么名字？" }
+```
+
+- **说明**：后端从 `wangym_message` 读取历史，按约 1200 字预算保留最近消息，超出部分压缩写入 `wangym_session.wangym_summary`；用户与模型消息均落库
+- **响应示例**：
+
+```json
+{
+  "code": 0,
+  "msg": "对话成功",
+  "data": {
+    "wangym_reply": "你叫王一鸣。",
+    "wangym_model": "deepseek-ai/DeepSeek-V4-Flash",
+    "wangym_usage": { "total_tokens": 268 },
+    "wangym_session_id": 10,
+    "wangym_summary_used": false
+  }
+}
+```
+
+- **修改时间**：2026-11-26 14:40

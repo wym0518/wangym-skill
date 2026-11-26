@@ -52,14 +52,15 @@ async function wangymInsertChunks(wangymKbId, wangymFileId, wangymChunks) {
   if (!wangymChunks.length) {
     return;
   }
-  const wangymValues = wangymChunks.map((wangymContent, wangymIndex) => [
+  const wangymValues = wangymChunks.map((wangymItem, wangymIndex) => [
     wangymKbId,
     wangymFileId,
     wangymIndex,
-    wangymContent
+    wangymItem.wangym_content,
+    wangymItem.wangym_vector
   ]);
   await wangymPool.query(
-    'INSERT INTO wangym_kb_chunk (wangym_kb_id, wangym_file_id, wangym_chunk_index, wangym_content) VALUES ?',
+    'INSERT INTO wangym_kb_chunk (wangym_kb_id, wangym_file_id, wangym_chunk_index, wangym_content, wangym_vector) VALUES ?',
     [wangymValues]
   );
 }
@@ -71,7 +72,7 @@ async function wangymDeleteFile(wangymFileId) {
 
 async function wangymGetChunks(wangymKbId) {
   const [wangymRows] = await wangymPool.query(
-    `SELECT c.wangym_id, c.wangym_file_id, c.wangym_chunk_index, c.wangym_content, f.wangym_file_name
+    `SELECT c.wangym_id, c.wangym_file_id, c.wangym_chunk_index, c.wangym_content, c.wangym_vector, f.wangym_file_name
        FROM wangym_kb_chunk c
        JOIN wangym_kb_file f ON f.wangym_id = c.wangym_file_id
       WHERE c.wangym_kb_id = ?

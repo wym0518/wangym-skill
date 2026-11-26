@@ -1,5 +1,5 @@
 // 姓名：王一鸣 | 学号：24002060518 | 时间：2026-11-23 | 大模型：DeepSeek-V4.1-Flash
-// 后端入口：Express 服务，端口 8201，托管 frontend 静态资源，开放跨域
+// 后端入口：Express 服务，端口 8518（8 + 学号后三位），托管 frontend 静态资源，开放跨域
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -11,7 +11,7 @@ const wangymChatRoutes = require('./routes/wangym_chatRoutes');
 const wangymKbRoutes = require('./routes/wangym_kbRoutes');
 
 const wangymApp = express();
-const wangymPort = 8201;
+const wangymPort = 8518;
 
 // 所有跨域访问均放行
 wangymApp.use(cors());
@@ -23,6 +23,7 @@ wangymApp.use('/api/news', wangymNewsRoutes);
 wangymApp.use('/api/gallery', wangymGalleryRoutes);
 wangymApp.use('/api/database', wangymDatabaseRoutes);
 wangymApp.use('/api/chat', wangymChatRoutes);
+wangymApp.use('/api/ai/chat', wangymChatRoutes);
 wangymApp.use('/api/kb', wangymKbRoutes);
 
 // 托管前端静态页面

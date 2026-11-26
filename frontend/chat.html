@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<!-- 姓名：王一鸣 | 学号：24002060518 | 时间：2026-11-23 | 大模型：DeepSeek-V4.1-Flash -->
+<!-- 姓名：王一鸣 | 学号：24002060518 | 时间：2026-11-26 | 大模型：DeepSeek-V4.1-Flash -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 聊天 - 知乎制作和模仿</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="css/wangym_common.css" />
   <link rel="stylesheet" href="css/wangym_pages.css" />
 </head>
@@ -28,28 +29,49 @@
   <main class="wangym_main">
     <div class="wangym_page_head">
       <h1 class="wangym_page_title">AI 聊天</h1>
-      <p class="wangym_page_desc">基于硅基流动 API（模型 deepseek-ai/DeepSeek-V4-Flash），请求与响应数据会输出到浏览器控制台。</p>
+      <p class="wangym_page_desc">
+        基于硅基流动 API（模型 deepseek-ai/DeepSeek-V4-Flash），会话与消息落库到 MySQL，超出预算的早期消息会压缩为摘要。
+        请求与响应数据会输出到浏览器控制台。
+      </p>
     </div>
 
     <div class="wangym_api_bar">
       <strong>后端接口：</strong>
-      <a href="http://localhost:8201/api/chat" target="_blank" rel="noopener">
-        <code>http://localhost:8201/api/chat</code>
+      <a href="http://localhost:8518/api/chat/session/list" target="_blank" rel="noopener">
+        <code>/api/chat/session/list</code>
+      </a>
+      <span>|</span>
+      <a href="http://localhost:8518/api/chat" target="_blank" rel="noopener">
+        <code>/api/chat</code>
       </a>
       <span>|</span>
       <span>POST</span>
     </div>
 
-    <section class="wangym_card wangym_chat_box" id="wangym_chat_box" data-provider="siliconflow"
-      data-system="你是一个有用的助手，请用简洁友好的中文回答问题。"
-      data-welcome="你好，我是 AI 助手，可以问我任何问题。">
-      <div class="wangym_chat_messages" id="wangym_chat_messages"></div>
-      <form class="wangym_chat_form" id="wangym_chat_form">
-        <textarea class="wangym_chat_input" id="wangym_chat_input" rows="2" placeholder="输入消息，Enter 发送，Shift + Enter 换行"></textarea>
-        <button class="wangym_btn" id="wangym_chat_send" type="submit">发送</button>
-      </form>
-      <p class="wangym_chat_tips">接口数据与错误信息可在浏览器控制台（Console）查看。</p>
-    </section>
+    <div class="wangym_chat_layout">
+      <aside class="wangym_card wangym_chat_side">
+        <div class="wangym_chat_side_head">
+          <strong>会话列表</strong>
+          <button class="wangym_btn wangym_btn_small" id="wangym_chat_new" type="button">新建会话</button>
+        </div>
+        <div class="wangym_chat_sessions" id="wangym_chat_sessions"></div>
+      </aside>
+
+      <section class="wangym_card wangym_chat_box" id="wangym_chat_box" data-provider="siliconflow"
+        data-system="你是一个有用的助手，请用简洁友好的中文回答问题。"
+        data-welcome="你好，我是 AI 助手，可以问我任何问题。">
+        <div class="wangym_chat_head">
+          <span id="wangym_chat_title">新会话</span>
+          <span class="wangym_chat_summary" id="wangym_chat_summary"></span>
+        </div>
+        <div class="wangym_chat_messages" id="wangym_chat_messages"></div>
+        <form class="wangym_chat_form" id="wangym_chat_form">
+          <textarea class="wangym_chat_input" id="wangym_chat_input" rows="2" placeholder="输入消息，Enter 发送，Shift + Enter 换行"></textarea>
+          <button class="wangym_btn" id="wangym_chat_send" type="submit">发送</button>
+        </form>
+        <p class="wangym_chat_tips">会话与消息保存在数据库；接口数据与错误信息可在浏览器控制台（Console）查看。</p>
+      </section>
+    </div>
   </main>
 
   <footer class="wangym_footer">

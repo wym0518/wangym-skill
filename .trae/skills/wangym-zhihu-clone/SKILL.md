@@ -10,7 +10,7 @@ description: Scaffold a native HTML CSS JS plus Express and MySQL demo site with
 ## 约束
 
 - 前端只用原生 HTML/CSS/JavaScript，禁止第三方库、框架、CDN 链接
-- 后端 Node.js + Express，RESTful + MVC，所有接口以 `/api/` 为前缀，端口 8201
+- 后端 Node.js + Express，RESTful + MVC，所有接口以 `/api/` 为前缀，端口 8518
 - `express.static` 托管 `frontend/`，CORS 全开放
 - CSS 类名、JS 变量名、JS 函数名、数据库表名与字段一律以 `wangym_` 开头
 - 数据库凭据只写入 `backend/.env`（DB_USER、DB_PASSWORD、DB_HOST、DB_NAME），并加入 `.gitignore`
@@ -29,7 +29,7 @@ backend/   app.js .env config/ models/ controllers/ routes/
 1. 建库建表：执行 `assets/wangym_database.sql`（科技新闻 `wangym_news`、图文 `wangym_gallery`，各 8 条测试数据）
 2. 后端：`config/wangym_db.js` 建连接池；models 负责 SQL；controllers 返回统一 JSON；routes 挂载 `/api/news`、`/api/gallery`、`/api/database/test`
 3. 前端：首页用 canvas 粒子连线动画做背景并放导航卡片；新闻页与图文页请求接口后渲染，并在页面顶部展示接口地址；数据库测试页提交用户名、密码、库名后显示成功或失败
-4. 启动：`node backend/app.js` 或根目录 bat 脚本，访问 `http://localhost:8201/index.html`
+4. 启动：`node backend/app.js` 或根目录 bat 脚本，访问 `http://localhost:8518/index.html`
 5. 验证：`/api/news` 与 `/api/gallery` 均返回 code=0；`/api/database/test` 用正确账号返回 MySQL 版本，错误账号返回 code=1
 
 ## 验收

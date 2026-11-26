@@ -8,6 +8,7 @@ const wangymKbFilesEl = document.getElementById('wangym_kb_files');
 const wangymKbAnswerEl = document.getElementById('wangym_kb_answer');
 const wangymKbFileInput = document.getElementById('wangym_kb_file');
 const wangymKbUploadBox = document.getElementById('wangym_kb_upload_box');
+const wangymKbUploadStatus = document.getElementById('wangym_kb_upload_status');
 
 // 统一请求封装，响应与错误都输出到控制台
 async function wangymKbRequest(wangymUrl, wangymOptions = {}) {
@@ -109,7 +110,7 @@ async function wangymLoadFiles() {
     const wangymTable = document.createElement('table');
     wangymTable.className = 'wangym_kb_table';
     wangymTable.innerHTML =
-      '<thead><tr><th>文件名</th><th>类型</th><th>大小</th><th>切片</th><th>操作</th></tr></thead><tbody></tbody>';
+      '<thead><tr><th>文件名</th><th>类型</th><th>大小</th><th>切片</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody>';
     const wangymBody = wangymTable.querySelector('tbody');
 
     wangymData.wangym_list.forEach((wangymFile) => {
@@ -119,6 +120,7 @@ async function wangymLoadFiles() {
         '<td>' + wangymFile.wangym_file_type + '</td>' +
         '<td>' + wangymFormatSize(wangymFile.wangym_file_size) + '</td>' +
         '<td>' + wangymFile.wangym_chunk_count + '</td>' +
+        '<td>' + (wangymFile.wangym_status === 'ready' ? '就绪' : '解析中') + '</td>' +
         '<td><button class="wangym_kb_del" type="button">删除</button></td>';
 
       wangymTr.querySelector('.wangym_kb_del').addEventListener('click', async () => {
@@ -142,10 +144,15 @@ async function wangymLoadFiles() {
   }
 }
 
-// 读取文件为 Base64
-function wangymReadFileBase64(wangymFile) {
+// 读取文件为 Base64（带读取进度）
+function wangymReadFileBase64(wangymFile, wangymOnProgress) {
   return new Promise((wangymResolve, wangymReject) => {
     const wangymReader = new FileReader();
+    wangymReader.onprogress = (wangymEvent) => {
+      if (wangymEvent.lengthComputable && typeof wangymOnProgress === 'function') {
+        wangymOnProgress(Math.round((wangymEvent.loaded / wangymEvent.total) * 100));
+      }
+    };
     wangymReader.onload = () => wangymResolve(String(wangymReader.result).split(',')[1] || '');
     wangymReader.onerror = () => wangymReject(new Error('读取文件失败'));
     wangymReader.readAsDataURL(wangymFile);
@@ -162,15 +169,22 @@ wangymKbFileInput.addEventListener('change', async () => {
   for (const wangymFile of wangymFiles) {
     try {
       console.log('[wangym_kb] 准备上传：', wangymFile.name, wangymFile.size);
-      const wangymBase64 = await wangymReadFileBase64(wangymFile);
+      wangymKbUploadStatus.textContent = '正在读取 ' + wangymFile.name + '：0%';
+      const wangymBase64 = await wangymReadFileBase64(wangymFile, (wangymPercent) => {
+        wangymKbUploadStatus.textContent = '正在读取 ' + wangymFile.name + '：' + wangymPercent + '%';
+      });
+      wangymKbUploadStatus.textContent = '正在上传并解析 ' + wangymFile.name + '…';
       const wangymData = await wangymKbRequest('/api/kb/' + wangymKbState.wangymKbId + '/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ wangym_file_name: wangymFile.name, wangym_file_base64: wangymBase64 })
       });
       console.log('[wangym_kb] 上传成功：', wangymData);
+      wangymKbUploadStatus.textContent =
+        wangymFile.name + ' 解析完成，生成 ' + wangymData.wangym_chunk_count + ' 个切片';
     } catch (wangymErr) {
       console.error('[wangym_kb] 上传失败：', wangymFile.name, wangymErr.message);
+      wangymKbUploadStatus.textContent = wangymFile.name + ' 上传失败：' + wangymErr.message;
       alert(wangymFile.name + ' 上传失败：' + wangymErr.message);
     }
   }
